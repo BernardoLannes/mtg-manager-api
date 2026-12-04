@@ -7,13 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Role {
+  PLAYER
+  ADMIN
+}
+
 model Player {
-  id        String     @id @default(uuid())
-  name      String
-  email     String     @unique
-  deckCards DeckCard[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String     @default("")
+  role         Role       @default(PLAYER)
+  deckCards    DeckCard[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   @@map("players")
 }
@@ -39,15 +46,14 @@ model Card {
 }
 
 model DeckCard {
-  id        String   @id @default(uuid())
-  playerId  String
-  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  cardId    String
-  card      Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  quantity  Int      @default(1)
-  addedAt   DateTime @default(now())
+  id       String   @id @default(uuid())
+  playerId String
+  player   Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  cardId   String
+  card     Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  quantity Int      @default(1)
+  addedAt  DateTime @default(now())
 
   @@unique([playerId, cardId])
   @@map("deck_cards")
 }
-

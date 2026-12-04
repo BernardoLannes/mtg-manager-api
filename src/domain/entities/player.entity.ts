@@ -1,9 +1,15 @@
 import {
+  CardNotInDeckError,
   DeckLimitExceededError,
   InvalidCardDataError,
+  InvalidRoleError,
   MaxCardCopiesExceededError,
 } from '../errors/domain.error';
 import { Card } from './card.entity';
+
+export type PlayerRole = 'PLAYER' | 'ADMIN';
+
+export const VALID_PLAYER_ROLES: PlayerRole[] = ['PLAYER', 'ADMIN'];
 
 export interface DeckCardItem {
   card: Card;
@@ -14,6 +20,8 @@ export interface PlayerProps {
   id?: string;
   name: string;
   email: string;
+  passwordHash?: string;
+  role?: PlayerRole;
   deck?: DeckCardItem[];
   createdAt?: Date;
   updatedAt?: Date;
@@ -25,6 +33,8 @@ export class Player {
   private readonly _id: string;
   private _name: string;
   private _email: string;
+  private _passwordHash: string;
+  private _role: PlayerRole;
   private _deck: Map<string, DeckCardItem>;
   private readonly _createdAt: Date;
   private _updatedAt: Date;
@@ -35,6 +45,8 @@ export class Player {
     this._id = props.id ?? crypto.randomUUID();
     this._name = props.name.trim();
     this._email = props.email.trim().toLowerCase();
+    this._passwordHash = props.passwordHash ?? '';
+    this._role = props.role ?? 'PLAYER';
     this._deck = new Map();
 
     if (props.deck) {
@@ -54,6 +66,9 @@ export class Player {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!props.email || !emailRegex.test(props.email.trim())) {
       throw new InvalidCardDataError('Invalid player email format.');
+    }
+    if (props.role && !VALID_PLAYER_ROLES.includes(props.role)) {
+      throw new InvalidRoleError(props.role);
     }
   }
 
@@ -109,18 +124,29 @@ export class Player {
     this._updatedAt = new Date();
   }
 
-  public removeCard(cardId: string, quantity = 1): void {
+  public removeCard(cardId: string, quantity?: number): void {
     const existing = this._deck.get(cardId);
     if (!existing) {
-      return;
+      throw new CardNotInDeckError(cardId);
     }
 
-    if (existing.quantity <= quantity) {
+    if (quantity === undefined || existing.quantity <= quantity) {
       this._deck.delete(cardId);
     } else {
+      if (quantity <= 0) {
+        throw new InvalidCardDataError('Quantity to remove must be greater than zero.');
+      }
       existing.quantity -= quantity;
     }
 
+    this._updatedAt = new Date();
+  }
+
+  public changeRole(newRole: PlayerRole): void {
+    if (!VALID_PLAYER_ROLES.includes(newRole)) {
+      throw new InvalidRoleError(newRole);
+    }
+    this._role = newRole;
     this._updatedAt = new Date();
   }
 
@@ -133,6 +159,12 @@ export class Player {
   public get email(): string {
     return this._email;
   }
+  public get passwordHash(): string {
+    return this._passwordHash;
+  }
+  public get role(): PlayerRole {
+    return this._role;
+  }
   public get deck(): DeckCardItem[] {
     return Array.from(this._deck.values());
   }
@@ -143,11 +175,13 @@ export class Player {
     return this._updatedAt;
   }
 
+  // Strictly excludes passwordHash and sensitive fields from serialization
   public toJSON() {
     return {
       id: this._id,
       name: this._name,
       email: this._email,
+      role: this._role,
       totalCards: this.getTotalDeckSize(),
       deck: this.deck.map((item) => ({
         card: item.card.toJSON(),

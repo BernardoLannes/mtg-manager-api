@@ -1,5 +1,5 @@
 import { Card, CardRarity } from '@domain/entities/card.entity';
-import { DeckCardItem, Player } from '@domain/entities/player.entity';
+import { DeckCardItem, Player, PlayerRole } from '@domain/entities/player.entity';
 import { IPlayerRepository } from '@domain/repositories/player.repository.interface';
 import { prisma } from '../database/prisma.client';
 
@@ -10,6 +10,8 @@ export class PrismaPlayerRepository implements IPlayerRepository {
         id: player.id,
         name: player.name,
         email: player.email,
+        passwordHash: player.passwordHash,
+        role: player.role,
         createdAt: player.createdAt,
         updatedAt: player.updatedAt,
       },
@@ -19,6 +21,8 @@ export class PrismaPlayerRepository implements IPlayerRepository {
       id: record.id,
       name: record.name,
       email: record.email,
+      passwordHash: record.passwordHash,
+      role: record.role as PlayerRole,
       deck: [],
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
@@ -52,13 +56,15 @@ export class PrismaPlayerRepository implements IPlayerRepository {
   }
 
   public async save(player: Player): Promise<Player> {
-    // Transaction to update player and replace deck cards
+    // Transaction to update player (including role/passwordHash) and replace deck cards
     await prisma.$transaction(async (tx) => {
       await tx.player.update({
         where: { id: player.id },
         data: {
           name: player.name,
           email: player.email,
+          passwordHash: player.passwordHash,
+          role: player.role,
           updatedAt: new Date(),
         },
       });
@@ -100,6 +106,8 @@ export class PrismaPlayerRepository implements IPlayerRepository {
     id: string;
     name: string;
     email: string;
+    passwordHash: string;
+    role: string;
     createdAt: Date;
     updatedAt: Date;
     deckCards: Array<{
@@ -150,10 +158,14 @@ export class PrismaPlayerRepository implements IPlayerRepository {
       return { card, quantity: dc.quantity };
     });
 
+    const role: PlayerRole = record.role === 'ADMIN' ? 'ADMIN' : 'PLAYER';
+
     return new Player({
       id: record.id,
       name: record.name,
       email: record.email,
+      passwordHash: record.passwordHash,
+      role,
       deck,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
