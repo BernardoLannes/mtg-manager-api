@@ -4,8 +4,7 @@ import { InMemoryCardRepository } from '@infrastructure/repositories/in-memory-c
 import { InMemoryPlayerRepository } from '@infrastructure/repositories/in-memory-player.repository';
 import { PrismaCardRepository } from '@infrastructure/repositories/prisma-card.repository';
 import { PrismaPlayerRepository } from '@infrastructure/repositories/prisma-player.repository';
-
-const usePrisma = process.env.USE_PRISMA === 'true';
+import { env } from '../config/env';
 
 const inMemoryCardRepo = new InMemoryCardRepository();
 const inMemoryPlayerRepo = new InMemoryPlayerRepository();
@@ -14,9 +13,19 @@ const prismaCardRepo = new PrismaCardRepository();
 const prismaPlayerRepo = new PrismaPlayerRepository();
 
 export function getCardRepository(): ICardRepository {
-  return usePrisma ? prismaCardRepo : inMemoryCardRepo;
+  return env.USE_PRISMA ? prismaCardRepo : inMemoryCardRepo;
 }
 
 export function getPlayerRepository(): IPlayerRepository {
-  return usePrisma ? prismaPlayerRepo : inMemoryPlayerRepo;
+  return env.USE_PRISMA ? prismaPlayerRepo : inMemoryPlayerRepo;
+}
+
+export function getInMemoryRepositories(): {
+  cardRepository: InMemoryCardRepository;
+  playerRepository: InMemoryPlayerRepository;
+} {
+  return {
+    cardRepository: inMemoryCardRepo,
+    playerRepository: inMemoryPlayerRepo,
+  };
 }

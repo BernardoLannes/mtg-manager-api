@@ -1,16 +1,14 @@
+import { env } from './config/env';
 import { buildApp } from './config/app';
-
-const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || '0.0.0.0';
 
 async function bootstrap(): Promise<void> {
   const app = buildApp();
 
   try {
-    await app.listen({ port: PORT, host: HOST });
-    console.log(`\n🚀 MTG Manager API is running on http://localhost:${PORT}`);
+    await app.listen({ port: env.PORT, host: env.HOST });
+    console.log(`\n🚀 MTG Manager API is running on http://localhost:${env.PORT}`);
     console.log(
-      `📚 Swagger OpenAPI documentation available at http://localhost:${PORT}/api/docs\n`,
+      `📚 Swagger OpenAPI documentation available at http://localhost:${env.PORT}/api/docs\n`,
     );
   } catch (err) {
     app.log.error(err);
