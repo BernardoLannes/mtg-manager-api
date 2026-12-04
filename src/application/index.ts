@@ -10,3 +10,8 @@ export * from './use-cases/create-player.use-case';
 export * from './use-cases/list-players.use-case';
 export * from './use-cases/add-card-to-deck.use-case';
 export * from './use-cases/get-player-deck.use-case';
+export * from './use-cases/register-player.use-case';
+export * from './use-cases/login-player.use-case';
+export * from './use-cases/refresh-token.use-case';
+export * from './use-cases/remove-card-from-deck.use-case';
+export * from './use-cases/update-player-role.use-case';
