@@ -65,6 +65,12 @@ export class MaxCardCopiesExceededError extends DomainError {
   }
 }
 
+export class CardNotInDeckError extends DomainError {
+  constructor(cardId: string) {
+    super(`Card with ID '${cardId}' was not found in the player's deck.`, 404);
+  }
+}
+
 export class ScryfallCardNotFoundError extends DomainError {
   constructor(name: string) {
     super(`Card '${name}' was not found in the Scryfall API.`, 404);
@@ -74,5 +80,29 @@ export class ScryfallCardNotFoundError extends DomainError {
 export class ExternalApiError extends AppError {
   constructor(service: string, details: string) {
     super(`External API failure (${service}): ${details}`, 502);
+  }
+}
+
+export class InvalidCredentialsError extends AppError {
+  constructor() {
+    super('Invalid email or password.', 401);
+  }
+}
+
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Authentication required. Please provide a valid Bearer token.') {
+    super(message, 401);
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = 'Access denied. You do not have permission to perform this action.') {
+    super(message, 403);
+  }
+}
+
+export class InvalidRoleError extends DomainError {
+  constructor(role: string) {
+    super(`Invalid role '${role}'. Allowed roles: PLAYER, ADMIN.`, 400);
   }
 }
