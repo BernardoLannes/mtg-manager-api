@@ -1,32 +1,51 @@
-FROM node:20-alpine
+# ============================================
+# Stage 1: Builder (Compiles TypeScript & Prisma Client)
+# ============================================
+FROM node:20-alpine AS builder
 
-# Install OpenSSL required by Prisma Engine
 RUN apk add --no-cache openssl
 
 WORKDIR /app
 
-# Copy package manifests and Prisma schema
 COPY package*.json ./
 COPY prisma ./prisma/
 
-# Install dependencies
 RUN npm ci
 
-# Copy application source and static assets
 COPY tsconfig.json ./
 COPY src ./src/
-COPY public ./public/
 
-# Generate Prisma Client and compile TypeScript
 RUN npx prisma generate && npm run build
 
-# Configure runtime environment
+# ============================================
+# Stage 2: Production Runner (Minimal, Non-Root Image)
+# ============================================
+FROM node:20-alpine AS production
+
+RUN apk add --no-cache openssl
+
+WORKDIR /app
+
 ENV NODE_ENV=production
 ENV TS_NODE_BASEURL=./dist
 ENV HOST=0.0.0.0
 ENV PORT=3000
 
+COPY package*.json ./
+COPY prisma ./prisma/
+
+RUN npm ci --omit=dev && npx prisma generate && npm cache clean --force
+
+COPY --from=builder /app/dist ./dist
+COPY public ./public
+
+# Drop root privileges (OWASP Docker Hardening)
+RUN chown -R node:node /app
+USER node
+
 EXPOSE 3000
 
-# Push Prisma schema to PostgreSQL and start the server
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:${PORT}/api/v1/health || exit 1
+
 CMD ["sh", "-c", "npx prisma db push --skip-generate && npm run start"]

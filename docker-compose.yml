@@ -21,6 +21,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: production
     container_name: mtg_api
     restart: unless-stopped
     ports:
@@ -32,6 +33,13 @@ services:
       USE_PRISMA: 'true'
       DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/mtg_manager?schema=public'
       SCRYFALL_API_URL: 'https://api.scryfall.com'
+      JWT_SECRET: ${JWT_SECRET:-mtg-manager-docker-jwt-secret-change-me-2026}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-mtg-manager-docker-refresh-secret-change-me-2026}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-100}
+      RATE_LIMIT_TIME_WINDOW: ${RATE_LIMIT_TIME_WINDOW:-1 minute}
     depends_on:
       postgres:
         condition: service_healthy

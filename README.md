@@ -1,201 +1,129 @@
-# 🧙‍♂️ MTG Manager API
+# 🃏 MTG Manager API
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org/)
-[![Fastify](https://img.shields.io/badge/Fastify-5.x-black.svg)](https://fastify.dev/)
-[![Prisma](https://img.shields.io/badge/Prisma-6.x-2D3748.svg)](https://www.prisma.io/)
-[![Zod](https://img.shields.io/badge/Zod-4.x-3E67B1.svg)](https://zod.dev/)
-[![Clean Architecture](https://img.shields.io/badge/Architecture-Clean%20Architecture-green.svg)](#arquitetura)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![CI Workflow](https://img.shields.io/github/actions/workflow/status/BernardoLannes/mtg-manager-api/ci.yml?branch=main)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue)
+![Node.js](https://img.shields.io/badge/Node.js-20+-green)
 
-> **Projeto Final de Backend & Arquitetura de Software**  
-> **Instituição:** Universidade Federal Fluminense (UFF) — Instituto de Ciência e Tecnologia (ICT) / RCM  
-> **Docente:** Prof. Carlos Eduardo Cardoso  
-> **Autor:** Bernardo Lannes (`bernardolannes2003@gmail.com`)
+API RESTful moderna para gerenciamento de coleções de cartas, Planeswalkers (Jogadores) e construção de decks de **Magic: The Gathering**, desenvolvida com **Clean Architecture**, **Segurança OWASP/JWT/RBAC**, **Testes Automatizados** e **CI/CD**.
 
----
-
-## 📌 Visão Geral do Sistema
-
-A **MTG Manager API** é uma aplicação backend moderna desenvolvida com o ecossistema **Node.js**, **TypeScript (strict mode)** e **Fastify**. O objetivo do sistema é permitir que **Jogadores (Planeswalkers)** realizem cadastros, gerenciem suas coleções e construam seus decks com validações de regras oficiais de Magic: The Gathering, integrando dados reais da **Scryfall API** para validação de atributos oficiais e persistência relacional com **PostgreSQL + Prisma ORM**.
-
-O projeto aplica princípios rigorosos de **Clean Architecture**, **SOLID**, **Padrões de Projeto**, **Validação com Zod** e **Tratamento Global de Erros**.
+🔗 **Dashboard Web Interativo:** `/`  
+📖 **Documentação Swagger (OpenAPI 3.0):** `/api/docs`  
+💚 **Health Check:** `/api/v1/health`
 
 ---
 
-## 🏛️ Arquitetura do Sistema (Clean Architecture)
+## 🛠️ Tecnologias Utilizadas
+
+- **Runtime & Linguagem:** Node.js (v20+) & TypeScript (`strict mode`) com path aliases (`@domain/*`, `@application/*`, `@infrastructure/*`, `@main/*`)
+- **Framework HTTP:** Fastify 5 + Swagger/OpenAPI 3.0 (`@fastify/swagger`, `@fastify/swagger-ui`)
+- **Arquitetura:** Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Main`)
+- **Banco de Dados & ORM:** PostgreSQL 16 + Prisma ORM (com repositório `InMemory` intercambiável via Factory)
+- **Validação:** Zod (payloads HTTP + validação estrita de `.env` no startup)
+- **Integração Externa:** Scryfall API (`IScryfallGateway` + `ScryfallProvider`)
+- **Segurança (OWASP):** JWT (Access & Refresh Tokens), `bcryptjs`, `@fastify/helmet`, `@fastify/cors`, `@fastify/rate-limit`, RBAC (`PLAYER` / `ADMIN`) e serialização segura sem vazamento de `passwordHash`
+- **Testes Automatizados:** Vitest + Supertest (Unitários + E2E)
+- **DevOps & Cloud:** Docker Multi-Stage Build (non-root), Docker Compose, GitHub Actions (CI) e Blueprint Render (`render.yaml`)
+
+---
+
+## 🏛️ Arquitetura (Clean Architecture)
 
 ```text
 src/
-├── domain/                    # 🟢 Camada de Domínio (Entidades e Regras de Negócio)
-│   ├── entities/
-│   │   ├── card.entity.ts     # Entidade Card (atributos e invariantes de MTG)
-│   │   └── player.entity.ts   # Entidade Player com regras de deck (limite 60 cartas e máx 4 cópias)
-│   ├── repositories/
-│   │   ├── card.repository.interface.ts    # ICardRepository
-│   │   └── player.repository.interface.ts  # IPlayerRepository
-│   ├── gateways/
-│   │   └── scryfall.gateway.interface.ts   # IScryfallGateway
-│   ├── errors/
-│   │   └── domain.error.ts    # AppError base e exceções especializadas
-│   └── index.ts
-│
-├── application/               # 🔵 Camada de Aplicação (Casos de Uso e DTOs)
-│   ├── dtos/
-│   │   ├── card.dto.ts        # DTOs de Cartas e CardMapper
-│   │   └── player.dto.ts      # DTOs de Jogador/Deck e PlayerMapper
-│   ├── use-cases/
-│   │   ├── search-scryfall.use-case.ts     # Consulta Scryfall API
-│   │   ├── create-player.use-case.ts       # Criação de jogador
-│   │   ├── add-card-to-deck.use-case.ts    # Adição de carta ao deck com regras de negócio
-│   │   ├── get-player-deck.use-case.ts     # Listagem do deck ativo
-│   │   ├── list-cards.use-case.ts
-│   │   ├── get-card-by-id.use-case.ts
-│   │   ├── create-card.use-case.ts
-│   │   ├── update-card.use-case.ts
-│   │   └── delete-card.use-case.ts
-│   └── index.ts
-│
-├── infrastructure/            # 🟠 Camada de Infraestrutura (Prisma, Scryfall, In-Memory)
-│   ├── database/
-│   │   └── prisma.client.ts   # Singleton do PrismaClient
-│   ├── providers/
-│   │   └── scryfall.provider.ts # Implementação de IScryfallGateway via Fetch API
-│   ├── repositories/
-│   │   ├── in-memory-card.repository.ts
-│   │   ├── in-memory-player.repository.ts
-│   │   ├── prisma-card.repository.ts      # Persistência relacional de cartas
-│   │   └── prisma-player.repository.ts    # Persistência relacional de jogadores e decks
-│   └── index.ts
-│
-└── main/                      # 🔴 Camada Principal (Fastify, Zod, OpenAPI e Factories)
-    ├── config/
-    │   └── app.ts             # Fastify, Swagger, CORS e Global Error Handler (AppError/Zod)
-    ├── controllers/
-    │   ├── card.controller.ts
-    │   ├── player.controller.ts
-    │   └── scryfall.controller.ts
-    ├── factories/
-    │   ├── repository.factory.ts # Factory para alternância transparente In-Memory / Prisma
-    │   ├── card.factory.ts
-    │   ├── player.factory.ts
-    │   └── scryfall.factory.ts
-    ├── routes/
-    │   ├── card.routes.ts
-    │   ├── player.routes.ts   # Rotas de jogadores e decks
-    │   └── scryfall.routes.ts # Rotas de consulta à Scryfall API
-    ├── schemas/
-    │   ├── openapi.schemas.ts # Documentação Swagger / OpenAPI 3.0
-    │   └── zod/schemas.ts     # Schemas Zod para validação rigorosa de payloads
-    ├── validators/
-    │   └── zod.validator.ts   # Helper de execução Zod
-    └── server.ts              # Ponto de entrada da aplicação
+├── domain/           # Entidades (Card, Player), Regras de Deck MTG, Interfaces e Erros de Domínio
+├── application/      # Casos de Uso (Auth, Cards, Players, Decks, Scryfall) e DTOs/Mappers seguros
+├── infrastructure/   # Prisma Repositories, InMemory Repositories, ScryfallProvider, Bcrypt & JWT
+└── main/             # Fastify App, Validação de Env (Zod), Middlewares JWT/RBAC, Controllers, Rotas e Factories
+tests/
+├── unit/             # Testes unitários isolados dos Casos de Uso e validação de env
+└── e2e/              # Testes de integração/E2E HTTP com Supertest
 ```
+
+### Regras de Domínio (Magic: The Gathering)
+- Limite máximo de **60 cartas** no deck ativo (`DeckLimitExceededError` — `422`).
+- Limite máximo de **4 cópias** de cada carta não-terreno básico (`MaxCardCopiesExceededError` — `422`).
+- **Terrenos Básicos** (*Plains, Island, Swamp, Mountain, Forest, Wastes*) podem exceder 4 cópias.
 
 ---
 
-## 🗄️ Banco de Dados & Docker (PostgreSQL + Prisma)
+## 🔐 Endpoints Principais (`/api/v1`)
 
-O projeto inclui configuração pronta para **PostgreSQL + Prisma ORM**:
+### Autenticação & Segurança (Entrega 3)
+| Método | Rota | Autenticação | Descrição |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/register` | Pública | Cadastro de jogador com senha criptografada (`bcrypt`) |
+| `POST` | `/api/v1/auth/login` | Pública | Autenticação e emissão de `accessToken` (Bearer) e `refreshToken` |
+| `POST` | `/api/v1/auth/refresh` | Pública | Renovação do par de tokens usando `refreshToken` |
+| `GET` | `/api/v1/me/deck` | **JWT** | Consulta o deck do jogador autenticado |
+| `POST` | `/api/v1/me/deck/cards` | **JWT** | Adiciona carta ao deck do jogador autenticado (ID extraído do JWT) |
+| `DELETE` | `/api/v1/me/deck/cards/:cardId` | **JWT** | Remove carta do próprio deck (apenas o dono autenticado) |
+| `PATCH` | `/api/v1/players/:id/role` | **JWT + RBAC (`ADMIN`)** | Altera o perfil de acesso (`PLAYER` / `ADMIN`) |
 
-### Subir o PostgreSQL via Docker (Opcional)
+### Catálogo, Jogadores & Scryfall (Entregas 1 e 2)
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/cards` | Lista cartas com filtros (`name`, `type`, `color`, `rarity`, `set`) |
+| `GET` | `/api/v1/cards/:id` | Busca carta por UUID |
+| `POST` | `/api/v1/cards` | Cadastra nova carta no catálogo |
+| `PUT` | `/api/v1/cards/:id` | Atualiza carta existente |
+| `DELETE` | `/api/v1/cards/:id` | Remove carta do catálogo |
+| `GET` | `/api/v1/scryfall/search?name=...` | Busca dados oficiais direto na API do Scryfall |
+| `GET` | `/api/v1/players` | Lista todos os jogadores cadastrados |
+| `POST` | `/api/v1/players` | Cria jogador |
+| `GET` | `/api/v1/players/:playerId/deck` | Lista o deck de um jogador |
+| `POST` | `/api/v1/players/:playerId/deck/cards` | Adiciona carta ao deck validando regras MTG |
+
+---
+
+## 🚀 Como Executar o Projeto Localmente
+
+### Pré-requisitos
+- Docker e Docker Compose instalados (ou Node.js 20+ para execução local)
+
 ```bash
-docker compose up -d
-```
+# 1. Clone o repositório
+git clone https://github.com/BernardoLannes/mtg-manager-api.git
 
-### Migrações e Prisma Client
-```bash
-# Copie o arquivo de variáveis de ambiente
+# 2. Acesse a pasta
+cd mtg-manager-api
+
+# 3. Configure as variáveis de ambiente
 cp .env.example .env
 
-# Gere os tipos do Prisma Client
-npx prisma generate
+# 4. Suba a API + PostgreSQL via Docker Compose (multi-stage build)
+docker compose up -d --build
 
-# Sincronize o banco de dados
-npx prisma db push
+# 5. Execute os testes automatizados (Unitários + E2E)
+npm run test
 ```
 
-> **Nota de Portabilidade:** O sistema possui alternância transparente de repositórios via `repository.factory.ts`. Se `USE_PRISMA=true`, utiliza o `PrismaCardRepository` e `PrismaPlayerRepository` conectados ao PostgreSQL; caso contrário, roda imediatamente com os repositórios `InMemory` sem necessidade de banco externo.
-
----
-
-## 🚀 Como Executar o Projeto
-
+### Scripts Disponíveis
 ```bash
-# 1. Instalar dependências
-npm install
-
-# 2. Modo Desenvolvimento (com hot reload e path aliases)
-npm run dev
-
-# 3. Build de Produção
-npm run build
-
-# 4. Verificação de Lint (0 erros)
-npm run lint
-
-# 5. Formatação com Prettier
-npm run format
+npm run dev            # Servidor local com hot-reload
+npm run lint           # Verificação ESLint + Prettier
+npm run typecheck      # Checagem estrita de tipos TypeScript
+npm run test           # Executa testes unitários e E2E (Vitest + Supertest)
+npm run test:coverage  # Relatório de cobertura de testes
+npm run build          # Compila para produção em dist/
 ```
 
 ---
 
-## 📚 Documentação Interativa (Swagger UI)
+## ☁️ Deploy em Nuvem (Render / Neon / CasaOS)
 
-Acesse a documentação interativa em:  
-👉 **[http://localhost:3000/api/docs](http://localhost:3000/api/docs)**
+### Opção 1: Deploy em 1 clique no Render (com PostgreSQL gerenciado)
+O projeto inclui o Blueprint [`render.yaml`](./render.yaml) pronto para produção:
+1. Acesse [dashboard.render.com](https://dashboard.render.com) → **New +** → **Blueprint**.
+2. Conecte o repositório `BernardoLannes/mtg-manager-api`.
+3. O Render provisionará automaticamente o banco **PostgreSQL** (`mtg-manager-db`), gerará `JWT_SECRET` / `JWT_REFRESH_SECRET` aleatórios e fará o build do `Dockerfile` multi-stage.
+4. Após o deploy, acesse:
+   - API Health: `https://<sua-url>.onrender.com/api/v1/health`
+   - Swagger UI: `https://<sua-url>.onrender.com/api/docs`
+   - Web Dashboard: `https://<sua-url>.onrender.com/`
 
----
+### Opção 2: Banco Externo (Neon / Supabase) + Fly.io ou Railway
+Basta configurar as variáveis `USE_PRISMA=true`, `DATABASE_URL=<connection-string-neon-ou-supabase>`, `JWT_SECRET` e `JWT_REFRESH_SECRET` no painel do provedor — o container executará `npx prisma db push` automaticamente no startup.
 
-## 📡 Endpoints da API
-
-### 1. Integração com a Scryfall API Oficial
-- **`GET /api/v1/scryfall/search?name=Black Lotus`**
-  - Consulta a Scryfall pública oficial em tempo real e retorna o DTO formatado com imagem, CMC, tipo, texto e atributos.
-
-### 2. Gerenciamento de Jogadores
-- **`POST /api/v1/players`**
-  - Cadastro de novo jogador no banco de dados com validação de formato de e-mail e nome.
-  - **Body (Validado com Zod):**
-  ```json
-  {
-    "name": "Bernardo Lannes",
-    "email": "bernardo@planeswalker.com"
-  }
-  ```
-
-### 3. Montagem de Decks (com Regras de Negócio de MTG)
-- **`POST /api/v1/players/:playerId/deck/cards`**
-  - Adiciona uma carta ao deck do jogador.
-  - **Body (Validado com Zod):**
-  ```json
-  {
-    "cardName": "Counterspell",
-    "quantity": 4
-  }
-  ```
-  - **Regras de Negócio de MTG Validadas:**
-    - Busca dados oficiais da carta na Scryfall API.
-    - Valida limite do deck (máx. 60 cartas no deck ativo).
-    - Valida limite de cópias (máx. 4 cópias de cartas não-terreno básico).
-    - Terrenos básicos (*Plains, Island, Swamp, Mountain, Forest, Wastes*) são isentos da regra de 4 cópias.
-    - Persiste a carta no banco de dados associada ao jogador e ao seu deck.
-
-### 4. Consulta do Deck Ativo
-- **`GET /api/v1/players/:playerId/deck`**
-  - Retorna o deck completo com total de cartas, quantidades e objetos de carta formatados.
-
-### 5. Catálogo Local de Cartas
-- `GET /api/v1/cards` — Lista cartas do catálogo local com filtros via `req.query` (`?type=`, `?color=`, `?rarity=`, `?set=`, `?name=`).
-- `GET /api/v1/cards/:id` — Busca carta local por ID.
-- `POST /api/v1/cards` — Cadastro manual no catálogo local.
-- `PUT /api/v1/cards/:id` — Atualização no catálogo local.
-- `DELETE /api/v1/cards/:id` — Remoção do catálogo local.
-
----
-
-## 🗓️ Roteiro das Entregas (Checkpoints)
-
-- [x] **Entrega 1:** Clean Architecture, Repositório In-Memory, Contrato REST e Swagger.
-- [x] **Entrega 2:** Persistência Relacional (PostgreSQL + Prisma ORM), Validação com Zod, Integração Scryfall API Gateway, Regras de Negócio de Construção de Decks e Middleware Global de Erros (`AppError`).
-- [ ] **Entrega 3:** Autenticação e Segurança (JWT, bcrypt/argon2, Helmet, CORS, Rate Limiting).
-- [ ] **Entrega 4:** Testes Automatizados (Vitest/Supertest), Docker, Docker Compose e CI/CD com GitHub Actions.
+### Opção 3: Self-Hosted (CasaOS + Tailscale)
+O `docker-compose.yml` inclui metadados `x-casaos` e expõe a aplicação na porta `3030` (`http://<TAILSCALE-IP>:3030`).
